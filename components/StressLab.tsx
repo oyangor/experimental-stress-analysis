@@ -54,8 +54,8 @@ export default function StressLab() {
             <div><strong>STRESS<span>LAB</span></strong><small>EXPERIMENTAL STRESS ANALYSIS</small></div>
           </div>
           <div className="topbar-actions">
-            <span className="course-badge"> STRESS ANALYSIS</span>
-            <span className="year-badge">2026 / 2027</span>
+            <span className="course-badge"> PRACTICAL </span>
+            <span className="year-badge">2026</span>
             <button className="methods-button" onClick={() => setShowMethods(true)}><InlineIcon name="book" size={17} /> Methods & signs</button>
           </div>
         </div>
@@ -87,7 +87,7 @@ export default function StressLab() {
       </main>
 
       <footer className="footer no-print">
-        <div><strong>StressLab</strong><span> Experimental Stress Analysis </span></div>
+        <div><strong>StressLab</strong><span>Experimental Stress Analysis</span></div>
         <p>Dedan Kimathi University of Technology · BSc Mechatronic Engineering </p>
         <button onClick={() => setShowMethods(true)}>Conventions & assumptions</button>
       </footer>

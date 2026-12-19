@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { buildValidationReport, getValidationCases, rowPassed, validationCasePassed } from "@/lib/validation";
+import { getValidationCases, rowPassed, validationCasePassed } from "@/lib/validation";
 import { InlineIcon } from "./ui";
 
 export default function ValidationPanel() {
@@ -10,18 +10,6 @@ export default function ValidationPanel() {
   const passedChecks = cases.reduce((sum, item) => sum + item.rows.filter(rowPassed).length, 0);
   const passedCases = cases.filter(validationCasePassed).length;
   const allPassed = passedCases === cases.length;
-
-  const downloadReport = () => {
-    const blob = new Blob([buildValidationReport(cases)], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "EMT5203_Validation_Report.md";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
 
   return (
     <div className="panel-content validation-panel">
@@ -32,8 +20,12 @@ export default function ValidationPanel() {
           <p>Fixed hand-calculation answers are compared with the live calculation engine—never with a second copy of the same output.</p>
         </div>
         <div className="panel-actions no-print">
-          <button className="button button-secondary" onClick={() => window.print()}><InlineIcon name="print" size={17} /> Print</button>
-          <button className="button button-primary" onClick={downloadReport}><InlineIcon name="download" size={17} /> Download report</button>
+          <a className="button button-secondary" href="/api/validation-report?format=pdf" download="EMT5203_Validation_Report.pdf">
+            <InlineIcon name="download" size={17} /> Download PDF
+          </a>
+          <a className="button button-primary" href="/api/validation-report?format=docx" download="EMT5203_Validation_Report.docx">
+            <InlineIcon name="download" size={17} /> Download Word
+          </a>
         </div>
       </div>
 
@@ -49,7 +41,7 @@ export default function ValidationPanel() {
 
       <div className="validation-method-note">
         <InlineIcon name="book" size={19} />
-        <p><strong>Independent method:</strong> expected values are fixed constants derived from the hand calculations shown below. Computed values are generated separately by <code>lib/engineering.ts</code>. The downloaded Markdown report includes every input, calculation step, result and error.</p>
+        <p><strong>Independent method:</strong> expected values are fixed constants derived from the hand calculations shown below. Computed values are generated separately by <code>lib/engineering.ts</code>. The downloaded Word and PDF reports include every input, calculation step, result and error.</p>
       </div>
 
       <div className="validation-list">

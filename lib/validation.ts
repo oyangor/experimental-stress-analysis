@@ -175,8 +175,8 @@ export function buildValidationReport(cases: ValidationCase[]): string {
     "",
     "## BSc Mechatronic Engineering — EMT 5203 Experimental Stress Analysis",
     "",
-    "**Practical CAT:** 1 of 1  ",
-    "**Academic year:** 2026/2027  ",
+  
+    "**Academic year:** ____________________  ",
     "**Student name:** ____________________  ",
     "**Registration number:** ____________________",
     "",
