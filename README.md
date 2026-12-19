@@ -1,153 +1,318 @@
-# StressLab — EMT 5203 Practical CAT 1
+# StressLab — EMT 5203 Experimental Stress Analysis
 
-Interactive Next.js application for **2D stress transformation** and **rectangular/delta strain-rosette analysis**, with independent hand-calculation validation and downloadable **Word/PDF** reports.
+**Dedan Kimathi University of Technology**  
+**BSc Mechatronic Engineering · Academic Year 2026/2027 · Practical CAT 1**
 
-## 1. Run this standalone project
+StressLab is an interactive website for learning and checking **two-dimensional stress transformation** and **strain-rosette analysis**. It calculates engineering results, draws interactive diagrams, compares the calculations with independent hand-worked examples, and generates Word and PDF reports.
 
-Requirements: Node.js **20.9 or newer** (the student's Node.js 26 installation is suitable).
+- **Source code:** https://github.com/oyangor/experimental-stress-analysis
+- **Live website:** https://experimental-stress-analysis.vercel.app
 
-```bash
-npm install
-npm run dev
+## 1. How the website works
+
+The main calculation flow is:
+
+```text
+User inputs → engineering calculation engine → numerical results and SVG diagrams
+            → independent validation checks → downloadable Word/PDF report
 ```
 
-Open `http://localhost:3000`.
+The website has three main tabs.
 
-```bash
-npm test        # 13 engineering and report tests
-npm run build   # type-check and optimized production build
-npm run start   # serve the production build after npm run build
+### Tab 1 — 2D stress analysis
+
+1. Enter the normal stresses `σx` and `σy`, shear stress `τxy`, and selected angle `θ`, or choose **Load example**.
+2. The website calculates the Mohr-circle center and radius, principal stresses, principal directions, maximum in-plane shear, and stresses on the selected and perpendicular planes.
+3. **Mohr’s circle** displays the reference points, principal points, selected point P, and the `2θ` angle arc.
+4. Drag around Mohr’s circle or move the angle slider. The angle, numerical results, circle, and rotated stress element all update together.
+5. The **rotated stress element** shows the original element as a dashed square and the rotated element as a solid square, with normal and shear arrows.
+
+### Tab 2 — Strain rosettes
+
+1. Choose a **rectangular rosette** (`0°, 45°, 90°`) or **delta rosette** (`0°, 60°, 120°`).
+2. Enter the three gauge readings, Young’s modulus `E`, and Poisson’s ratio `ν`.
+3. The website reduces the readings to `εx`, `εy`, and engineering shear strain `γxy`.
+4. It then calculates principal strains, principal directions, maximum in-plane engineering shear, and the corresponding plane-stress values `σx`, `σy`, `τxy`, `σ1`, and `σ2`.
+5. The gauge diagram updates to show the selected rosette arrangement and readings.
+
+### Tab 3 — Validation and reports
+
+1. The Validation tab runs four fixed examples: two stress cases, one rectangular rosette, and one delta rosette.
+2. Each row compares an independently hand-calculated **expected** value with the website’s **computed** value.
+3. The website displays the absolute error, unit, tolerance, and PASS/FAIL result. Expand **Independent hand calculation** to see the working.
+4. The complete set contains **36 numerical checks** across four scenarios.
+5. **Download Word** and **Download PDF** request a complete report from the server, including the inputs, equations, hand working, results, errors, and validation status.
+
+The **Methods & signs** button opens a reference for the equations and conventions used throughout the website.
+
+## 2. Stress-analysis equations
+
+For an in-plane stress state `σx`, `σy`, and `τxy`, define:
+
+```text
+C = (σx + σy) / 2
+A = (σx − σy) / 2
+R = √(A² + τxy²)
 ```
 
-No chart, UI, or mathematics runtime package is required. Mohr’s circle, the stress element, and rosette diagrams are responsive SVG components. Report generation uses `docx` and `pdfkit`.
+`C` is the Mohr-circle center and `R` is its radius.
 
-## 2. Copy the app into an existing `create-next-app` project
+### Principal stresses and directions
 
-1. Copy the complete `components/`, `lib/`, and `assets/` folders into the existing project.
-2. Replace these files:
-   - `app/page.tsx`
-   - `app/layout.tsx`
-   - `app/globals.css`
-3. Copy `app/api/validation-report/route.ts` into the same path in the existing project.
-4. Install the report dependencies:
+```text
+σ1 = C + R
+σ2 = C − R
 
-   ```powershell
-   npm install docx@9.5.1 pdfkit@0.21.0
-   npm install -D @types/pdfkit@0.17.7
-   ```
+θp1 = ½ atan2(τxy, A)
+θp2 = normalize180(θp1 + 90°)
+```
 
-5. Confirm that `tsconfig.json` contains the standard alias:
+`atan2` is used instead of a single-argument arctangent so that the correct quadrant is preserved.
 
-   ```json
-   "paths": { "@/*": ["./*"] }
-   ```
+### Maximum in-plane shear
 
-6. Run `npm run build`, then `npm run dev`.
+```text
+τmax = R
 
-Do **not** replace the existing `package.json` merely to use the app; the install commands add the required dependencies. The standalone `package.json` is only needed when running this folder as its own project.
+θ(τn = +R) = normalize180(θp1 − 45°)
+θ(τn = −R) = normalize180(θp1 + 45°)
+```
 
-**Important:** keep `assets/fonts/DejaVuSans.ttf`, `assets/fonts/DejaVuSans-Bold.ttf`, and their license file. The PDF generator embeds these fonts so engineering symbols render correctly. The route uses the Node.js runtime and reads them from `process.cwd()/assets/fonts`.
+This is maximum **in-plane** shear, not the absolute three-dimensional maximum shear.
 
-### Optional: copy the automated tests
+### Stresses on a selected plane
 
-1. Copy `tests/engineering.test.ts` and `tests/report.test.ts`.
-2. Install the test runner: `npm install -D vitest@4.1.12`.
-3. Add `"test": "vitest run"` to the `scripts` section of `package.json`.
-4. Run `npm test`.
+For a plane whose normal n is at angle `θ`:
 
-## 3. Implementation stages
+```text
+σn = σx cos²θ + σy sin²θ + 2τxy sinθ cosθ
 
-### Stage 1 — 2D stress engine
+σm = σx sin²θ + σy cos²θ − 2τxy sinθ cosθ
 
-`lib/engineering.ts` accepts `σx`, `σy`, `τxy`, and arbitrary `θ`, then calculates:
+τn = −A sin(2θ) + τxy cos(2θ)
+```
 
-- Mohr center `C` and radius `R`;
-- principal stresses `σ1`, `σ2` and their directions;
-- maximum in-plane shear and its planes;
-- `σn`, `σm`, and `τn` on the selected/perpendicular planes.
+Useful verification identities are:
 
-### Stage 2 — Interactive visualizations
+```text
+σn + σm = σx + σy = σ1 + σ2
+R² = ((σn − σm)/2)² + τn²
+```
 
-- `components/MohrCircle.tsx`: labeled axes, units, grid, reference points X/Y, principal points, selected point P, center/radius, and the 2θ arc. Dragging the circle or moving the slider updates the same angle state.
-- `components/StressElement.tsx`: original dashed element, rotated solid element, n/m axes, normal arrows, and shear arrows using the same transformed result.
-- `components/StressPanel.tsx`: inputs, presets, numerical results, equations, units, and sign conventions.
+## 3. Strain-rosette equations
 
-### Stage 3 — Strain-rosette engine and interface
+### General gauge transformation
 
-`components/RosettePanel.tsx` and `lib/engineering.ts` support:
+An ideal gauge at angle `α` measures:
 
-- Rectangular gauges: 0°, 45°, 90°;
-- Delta gauges: 0°, 60°, 120°;
-- `εx`, `εy`, and engineering shear `γxy`;
-- principal strains, directions, and maximum engineering shear;
-- `σx`, `σy`, `τxy`, `σ1`, and `σ2` using isotropic plane-stress Hooke’s law.
+```text
+εα = εx cos²α + εy sin²α + γxy sinα cosα
+```
 
-`components/RosetteDiagram.tsx` displays the selected gauge geometry.
+Here `γxy` is **engineering shear strain**. Tensor shear strain is `εxy = γxy/2`.
 
-### Stage 4 — Independent validation and documentation
+### Rectangular rosette — 0°, 45°, 90°
 
-`lib/validation.ts` contains four scenarios with **fixed expected values from hand calculations**:
+```text
+εx  = ε0
+εy  = ε90
+γxy = 2ε45 − ε0 − ε90
+```
 
-1. Uniaxial tension: `σx = 100 MPa`, `σy = τxy = 0`, `θ = 30°`.
-2. Pure shear: `τxy = 40 MPa`, `σx = σy = 0`, `θ = 45°`.
-3. Rectangular rosette: `800, 900, 200 µε`, `E = 200 GPa`, `ν = 0.30`.
-4. Delta rosette: `600, 400, 200 µε`, `E = 200 GPa`, `ν = 0.30`.
+### Delta rosette — 0°, 60°, 120°
 
-The Validation tab displays inputs, expected values, computed values, absolute errors, tolerances, pass/fail status, and expandable hand working.
+```text
+εx  = ε0
+εy  = (2ε60 + 2ε120 − ε0) / 3
+γxy = 2(ε60 − ε120) / √3
+```
 
-- **Download Word** returns a real Office Open XML `.docx` file.
-- **Download PDF** returns a real `.pdf` file with embedded Unicode fonts, five pages, tables, and page numbers.
-- Both reports include the university/course header, student-detail blanks, conventions, inputs, hand calculations, expected/computed results, errors, and pass/fail status.
+These formulas come from substituting each gauge angle into the general gauge-transformation equation.
 
-The downloads are generated on demand by:
+### Principal strains
+
+```text
+Cε = (εx + εy) / 2
+Aε = (εx − εy) / 2
+Rε = √(Aε² + (γxy/2)²)
+
+ε1 = Cε + Rε
+ε2 = Cε − Rε
+
+θp1 = ½ atan2(γxy/2, Aε)
+θp2 = normalize180(θp1 + 90°)
+γmax,in-plane = ε1 − ε2 = 2Rε
+```
+
+### Stress from measured strain
+
+First convert microstrain to dimensionless strain and GPa to MPa:
+
+```text
+ε = ε[µε] × 10⁻⁶
+E[MPa] = 1000 × E[GPa]
+G = E / [2(1 + ν)]
+```
+
+For isotropic plane stress:
+
+```text
+σx = E(εx + νεy) / (1 − ν²)
+σy = E(εy + νεx) / (1 − ν²)
+τxy = Gγxy
+```
+
+Because the material is isotropic, stress and strain principal directions coincide:
+
+```text
+σ1 = E(ε1 + νε2) / (1 − ν²)
+σ2 = E(ε2 + νε1) / (1 − ν²)
+```
+
+## 4. Sign conventions and assumptions
+
+### Signs and angles
+
+- Normal stress is positive in **tension** and negative in compression.
+- Positive `τxy` acts in **+y on the +x face** and in **+x on the +y face**.
+- Angles are **counterclockwise from +x**.
+- `θ` is the angle of the **plane normal n**, not the plane trace.
+- `m` is n rotated **90° counterclockwise**.
+- Positive `τn` acts in **+m on the +n face**.
+- Positive shear is plotted **downward** on Mohr’s circle.
+- A physical angle `θ` corresponds to `2θ` on Mohr’s circle.
+- Directions are displayed in `[0°, 180°)` because they are 180° periodic.
+- If the Mohr radius is zero, no unique principal direction exists, so the direction is reported as undefined.
+
+### Engineering assumptions
+
+- Isotropic, homogeneous, linear-elastic material.
+- Small strains and plane stress: `σz = τxz = τyz = 0`.
+- `E > 0` and `−1 < ν < 0.5`.
+- Ideal gauges aligned exactly at their stated angles and attached to the same material.
+- Stress is reported in MPa and strain in microstrain (µε).
+
+## 5. How validation works
+
+The expected values in `lib/validation.ts` are **fixed constants obtained from independent hand calculations**. They are not produced by calling the same engine being tested. Computed values come separately from `lib/engineering.ts`.
+
+A row passes only when the computed value is finite and:
+
+```text
+|computed − expected| ≤ 1 × 10⁻⁸
+```
+
+The tolerance is absolute in the row’s unit: MPa, µε, or degrees. A scenario passes only when all its rows pass.
+
+| Scenario | Main purpose | Key expected result |
+|---|---|---|
+| S1 · Uniaxial tension | Stress transformation at `θ=30°` | `σ1=100`, `σ2=0 MPa`; `σn=75`, `σm=25`, `τn=−43.301270 MPa` |
+| S2 · Pure shear | Principal directions and shear signs | `σ1=40`, `σ2=−40 MPa`; `θp1=45°`; `τn=0` at `θ=45°` |
+| R1 · Rectangular rosette | `0°/45°/90°` reduction | `ε1=1000`, `ε2=0 µε`; `θp1=26.565051°`; `σ1=219.780220 MPa` |
+| R2 · Delta rosette | `0°/60°/120°` reduction | `ε1=630.940108`, `ε2=169.059892 µε`; `θp1=15°`; `σ1=149.814962 MPa` |
+
+The automated suite contains **13 tests**: 10 engineering tests and 3 report tests. These cover hand-calculation examples, stress invariants, reconstruction of every gauge reading, principal-stress consistency, invalid material inputs, report signatures, and PDF page count.
+
+## 6. Technology and report generation
+
+- **Next.js App Router and React** provide the website and shared interface state.
+- **TypeScript** defines the engineering inputs and results.
+- **Responsive SVG components** draw Mohr’s circle, the stress element, and rosette diagrams without a charting dependency.
+- **`docx`** generates the editable Word report.
+- **`pdfkit`** generates the five-page PDF report.
+- **DejaVu Sans fonts** are embedded in the PDF so symbols such as `σ`, `τ`, `ε`, `γ`, `θ`, and `ν` render correctly.
+- **Vitest** runs the automated tests.
+
+The diagrams and tables consume the same engineering result; they do not run separate copies of the equations. This keeps the graphics and numerical output consistent.
+
+Report downloads use:
 
 ```text
 GET /api/validation-report?format=docx
 GET /api/validation-report?format=pdf
 ```
 
-`tests/engineering.test.ts` checks gauge reconstruction, stress invariants, material-input validation, and principal-stress consistency. `tests/report.test.ts` checks response headers, filenames, OOXML/PDF signatures, unsupported formats, and guards against footer-created blank PDF pages.
+The report templates contain blank student-name and registration fields. No personal details or credentials are required by the website.
 
-## 4. Conventions used everywhere
+## 7. Run the project locally
 
-- Normal stress is positive in **tension**.
-- Positive `τxy` acts in +y on the +x face and in +x on the +y face.
-- Angles are **counterclockwise from +x**.
-- `θ` is the angle of the selected **plane normal n**; m is n rotated 90° CCW.
-- Positive `τn` acts in +m on the +n face.
-- Mohr’s circle plots positive shear downward; physical θ corresponds to 2θ on the circle.
-- Directions are displayed in `[0°, 180°)`; direction is undefined when the relevant radius is zero.
-- Stress: MPa. Rosette strains: microstrain (µε). Young’s modulus: GPa input, converted to MPa.
-- `γxy` is engineering shear strain, so tensor shear strain is `εxy = γxy/2`.
-- Isotropic linear elasticity, small strain, and plane stress are assumed; `E > 0` and `−1 < ν < 0.5`.
-- `τmax` in the stress tab is maximum **in-plane** shear, not absolute 3D maximum shear.
+Requirements: Node.js **20.9 or newer** and npm.
 
-## 5. File map
+```bash
+npm install --include=dev
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+```bash
+npm test        # run all 13 tests
+npm run build   # type-check and create a production build
+npm run start   # serve the production build
+```
+
+For Vercel deployment, the build command is `npm run build` and the production branch is `main`. No database, environment variables, or API keys are required.
+
+Keep these font files in the repository:
+
+```text
+assets/fonts/DejaVuSans.ttf
+assets/fonts/DejaVuSans-Bold.ttf
+assets/fonts/LICENSE-DejaVu.txt
+```
+
+The Next.js configuration explicitly includes them in the report function’s serverless file trace:
+
+```ts
+outputFileTracingIncludes: {
+  "/api/validation-report": ["./assets/fonts/*.ttf"],
+}
+```
+
+If the existing project uses `cacheComponents`, the report route intentionally omits the `dynamic` and `runtime` route-segment exports. It reads `request.url`, remains server-rendered on demand, and uses the default Node.js runtime.
+
+## 8. Main source files
 
 ```text
 app/
-  layout.tsx                       metadata and global stylesheet
-  page.tsx                         renders StressLab
-  globals.css                      responsive layout and SVG styling
+  page.tsx                         application entry
+  layout.tsx                       metadata and global styles
+  globals.css                      responsive layout and diagram styling
   api/validation-report/route.ts   Word/PDF download endpoint
-assets/
-  fonts/                           embedded PDF fonts and license
 components/
-  StressLab.tsx                    header, tabs, methods dialog
-  StressPanel.tsx                  stress workspace
-  RosettePanel.tsx                 rosette workspace
-  ValidationPanel.tsx              validation tables and Word/PDF buttons
-  MohrCircle.tsx                   draggable Mohr construction
+  StressLab.tsx                    header, tabs, and methods dialog
+  StressPanel.tsx                  stress inputs and results
+  RosettePanel.tsx                 rosette inputs and results
+  ValidationPanel.tsx              validation tables and report buttons
+  MohrCircle.tsx                   draggable Mohr’s circle
   StressElement.tsx                rotated stress element
-  RosetteDiagram.tsx               gauge geometry
-  ui.tsx                           reusable inputs, result cards, formatting, icons
+  RosetteDiagram.tsx               rosette gauge geometry
 lib/
-  engineering.ts                   stress/strain calculations
-  validation.ts                    fixed hand answers and validation cases
-  report-utils.ts                  shared report metadata and table formatting
-  report-docx.ts                   Word OOXML generator
-  report-pdf.ts                    Unicode PDF generator
+  engineering.ts                   stress and strain calculations
+  validation.ts                    fixed hand-calculation references
+  report-utils.ts                  shared report content and formatting
+  report-docx.ts                   Word generator
+  report-pdf.ts                    PDF generator
 tests/
-  engineering.test.ts              10 engineering checks
-  report.test.ts                   3 download/report checks
+  engineering.test.ts              10 engineering tests
+  report.test.ts                   3 report tests
+assets/
+  fonts/                           PDF fonts and license
 ```
+
+## 9. Points to be ready to explain
+
+- Why `atan2` is used for principal directions.
+- Why physical angle `θ` becomes `2θ` on Mohr’s circle.
+- Why engineering shear `γxy` is divided by two in the strain-circle radius.
+- Why principal stresses can be calculated directly from principal strains for an isotropic material.
+- Why a zero Mohr radius means that no unique principal direction exists.
+- Why fixed hand-calculation answers provide more independent validation than comparing the engine with another call to itself.
+- Why the invariant and gauge-reconstruction tests help detect sign errors and factor-of-two mistakes.
+
+## 10. Privacy before publishing
+
+- Keep student names, registration numbers, private email addresses, tokens, and credentials out of public files and report templates.
+- Use a GitHub **private noreply email** in Git configuration.
+- Review commit metadata with `git log --format='%an <%ae>'`, not only the visible source files.
+- `.env*` files are ignored except an optional `.env.example`.
