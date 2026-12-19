@@ -1,7 +1,7 @@
 # StressLab — EMT 5203 Experimental Stress Analysis
 
 **Dedan Kimathi University of Technology**  
-**BSc Mechatronic Engineering · Academic Year 2026/2027 · Practical CAT 1**
+**BSc Mechatronic Engineering ·**
 
 StressLab is an interactive website for learning and checking **two-dimensional stress transformation** and **strain-rosette analysis**. It calculates engineering results, draws interactive diagrams, compares the calculations with independent hand-worked examples, and generates Word and PDF reports.
 
